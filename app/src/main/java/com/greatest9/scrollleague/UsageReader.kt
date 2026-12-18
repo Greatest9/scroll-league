@@ -63,7 +63,7 @@ object UsageReader {
         // Cross-check with events and keep the higher value so lock/unlock gaps
         // where no RESUMED event arrives don't lose time.
         val statsTotal = HashMap<String, Long>()
-        usm.queryUsageStats(UsageStatsManager.INTERVAL_BEST, from, to)?.forEach { s ->
+        usm.queryUsageStats(UsageStatsManager.INTERVAL_DAILY, from, to)?.forEach { s ->
             val g = groupOf(s.packageName) ?: return@forEach
             statsTotal[g] = (statsTotal[g] ?: 0L) + s.totalTimeInForeground
         }
