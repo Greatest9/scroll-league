@@ -88,7 +88,7 @@ fun App(ctx: Context) {
             Button(onClick = {
                 run {
                     val today = LocalDate.now(LAGOS)
-                    debug = (0L..1L).joinToString("\n") { i ->
+                    debug = (0L..2L).joinToString("\n") { i ->
                         val d = today.minusDays(i)
                         val from = d.atStartOfDay(LAGOS).toInstant().toEpochMilli()
                         val to = d.plusDays(1).atStartOfDay(LAGOS).toInstant().toEpochMilli()

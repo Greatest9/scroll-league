@@ -29,35 +29,32 @@ object UsageReader {
         val events = usm.queryEvents(from, to)
         val e = UsageEvents.Event()
         val total = HashMap<String, Long>()
-        var currentPkg: String? = null
-        var currentStart = 0L
+        data class Act(val pkg: String, val cls: String)
+        val stack = ArrayList<Act>()
+        var last = from
 
-        fun close(t: Long) {
-            val pkg = currentPkg ?: return
-            currentPkg = null
-            val g = groupOf(pkg) ?: return
-            total[g] = (total[g] ?: 0L) + maxOf(0L, t - currentStart)
+        fun addInterval(toT: Long) {
+            val top = stack.lastOrNull() ?: return
+            val g = groupOf(top.pkg) ?: return
+            total[g] = (total[g] ?: 0L) + maxOf(0L, toT - last)
         }
 
         while (events.hasNextEvent()) {
             events.getNextEvent(e)
+            val t = e.timeStamp.coerceIn(from, to)
+            addInterval(t)
             when (e.eventType) {
-                UsageEvents.Event.ACTIVITY_RESUMED -> {
-                    if (currentPkg != null && currentPkg != e.packageName) close(e.timeStamp)
-                    if (groupOf(e.packageName) != null) {
-                        currentPkg = e.packageName
-                        currentStart = e.timeStamp
-                    } else {
-                        currentPkg = null
-                    }
+                UsageEvents.Event.ACTIVITY_RESUMED ->
+                    stack.add(Act(e.packageName, e.className))
+                UsageEvents.Event.ACTIVITY_PAUSED, UsageEvents.Event.ACTIVITY_STOPPED -> {
+                    val i = stack.indexOfLast { it.pkg == e.packageName && it.cls == e.className }
+                    if (i >= 0) stack.removeAt(i)
                 }
-                UsageEvents.Event.ACTIVITY_PAUSED, UsageEvents.Event.ACTIVITY_STOPPED ->
-                    if (currentPkg == e.packageName) close(e.timeStamp)
-                UsageEvents.Event.SCREEN_NON_INTERACTIVE -> close(e.timeStamp)
+                UsageEvents.Event.SCREEN_NON_INTERACTIVE -> stack.clear()
             }
+            last = t
         }
-        val end = minOf(to, System.currentTimeMillis())
-        close(end)
+        addInterval(minOf(to, System.currentTimeMillis()))
         return groups.keys.associateWith { ((total[it] ?: 0L) / 1000).toInt() }
     }
 }
