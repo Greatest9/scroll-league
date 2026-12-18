@@ -58,6 +58,17 @@ object UsageReader {
             last = t
         }
         addInterval(minOf(to, System.currentTimeMillis()))
-        return groups.keys.associateWith { ((total[it] ?: 0L) / 1000).toInt() }
+
+        // Android's own foreground totals (also what Digital Wellbeing uses).
+        // Cross-check with events and keep the higher value so lock/unlock gaps
+        // where no RESUMED event arrives don't lose time.
+        val statsTotal = HashMap<String, Long>()
+        usm.queryUsageStats(UsageStatsManager.INTERVAL_BEST, from, to)?.forEach { s ->
+            val g = groupOf(s.packageName) ?: return@forEach
+            statsTotal[g] = (statsTotal[g] ?: 0L) + s.totalTimeInForeground
+        }
+        return groups.keys.associateWith { key ->
+            (maxOf(total[key] ?: 0L, statsTotal[key] ?: 0L) / 1000).toInt()
+        }
     }
 }
