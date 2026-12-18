@@ -13,7 +13,7 @@ Shorts detection, push notifications, permission alerts, PIN recovery, widget, W
 
 ## Setup
 1. Create a Supabase project. Turn on Authentication > Sign In / Providers > Allow anonymous sign-ins.
-2. Run `supabase/schema.sql` in the SQL editor.
+2. Run `supabase/schema.sql` in the SQL editor. For a fresh/clean database (removes all old tables), run `supabase/reset-and-setup.sql` instead.
 3. Create `local.properties` in the project root:
    ```
    SUPABASE_URL=https://YOUR-PROJECT.supabase.co
