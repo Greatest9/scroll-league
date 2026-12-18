@@ -51,6 +51,7 @@ fun App(ctx: Context) {
     var name by remember { mutableStateOf("") }
     var rows by remember { mutableStateOf(listOf<String>()) }
     var msg by remember { mutableStateOf("") }
+    var debug by remember { mutableStateOf("") }
 
     fun run(block: () -> Unit) = scope.launch {
         msg = ""
@@ -84,6 +85,19 @@ fun App(ctx: Context) {
                 }
             }) { Text("Sync and refresh") }
             LazyColumn { itemsIndexed(rows) { i, r -> Text("${i + 1}. $r") } }
+            Button(onClick = {
+                run {
+                    val today = LocalDate.now(LAGOS)
+                    debug = (0L..1L).joinToString("\n") { i ->
+                        val d = today.minusDays(i)
+                        val from = d.atStartOfDay(LAGOS).toInstant().toEpochMilli()
+                        val to = d.plusDays(1).atStartOfDay(LAGOS).toInstant().toEpochMilli()
+                        val r = UsageReader.read(ctx, from, to)
+                        "$d  ig=${r.getValue("ig")}s  tt=${r.getValue("tt")}s  wa=${r.getValue("wa")}s  yt=${r.getValue("yt")}s"
+                    }
+                }
+            }) { Text("Debug raw usage") }
+            if (debug.isNotEmpty()) Text(debug)
         }
         if (msg.isNotEmpty()) Text(msg, color = MaterialTheme.colorScheme.error)
     }

@@ -28,28 +28,36 @@ object UsageReader {
         val usm = ctx.getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
         val events = usm.queryEvents(from, to)
         val e = UsageEvents.Event()
-        val open = HashMap<String, Long>()
         val total = HashMap<String, Long>()
+        var currentPkg: String? = null
+        var currentStart = 0L
 
-        fun close(pkg: String, t: Long) {
-            val start = open.remove(pkg) ?: return
+        fun close(t: Long) {
+            val pkg = currentPkg ?: return
+            currentPkg = null
             val g = groupOf(pkg) ?: return
-            total[g] = (total[g] ?: 0L) + (t - start)
+            total[g] = (total[g] ?: 0L) + maxOf(0L, t - currentStart)
         }
 
         while (events.hasNextEvent()) {
             events.getNextEvent(e)
             when (e.eventType) {
-                UsageEvents.Event.ACTIVITY_RESUMED ->
-                    if (groupOf(e.packageName) != null) open.putIfAbsent(e.packageName, e.timeStamp)
+                UsageEvents.Event.ACTIVITY_RESUMED -> {
+                    if (currentPkg != null && currentPkg != e.packageName) close(e.timeStamp)
+                    if (groupOf(e.packageName) != null) {
+                        currentPkg = e.packageName
+                        currentStart = e.timeStamp
+                    } else {
+                        currentPkg = null
+                    }
+                }
                 UsageEvents.Event.ACTIVITY_PAUSED, UsageEvents.Event.ACTIVITY_STOPPED ->
-                    close(e.packageName, e.timeStamp)
-                UsageEvents.Event.SCREEN_NON_INTERACTIVE ->
-                    open.keys.toList().forEach { close(it, e.timeStamp) }
+                    if (currentPkg == e.packageName) close(e.timeStamp)
+                UsageEvents.Event.SCREEN_NON_INTERACTIVE -> close(e.timeStamp)
             }
         }
         val end = minOf(to, System.currentTimeMillis())
-        open.keys.toList().forEach { close(it, end) }
+        close(end)
         return groups.keys.associateWith { ((total[it] ?: 0L) / 1000).toInt() }
     }
 }
