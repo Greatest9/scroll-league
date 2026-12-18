@@ -4,7 +4,8 @@
 - Android only, sideloaded APK. Friends join a group with a code and a display name.
 - Timezone for all days and weeks: `Africa/Lagos`. Days run midnight to midnight, weeks Monday to Sunday.
 - Daily score (lower is better):
-  `instagram + tiktok + whatsapp + shorts + max(0, youtube - shorts - 90 min)`
+  `instagram + tiktok + whatsapp + (if detection_off then youtube else shorts)`
+- Long YouTube videos (lectures) count 0 while detection works.
 - If Shorts detection was off at any point in a day, all YouTube time that day counts.
 - Weekly champion: lowest daily average. A day with no Usage Access or no data makes that member ineligible.
 - The champion gets a badge and sets next week’s forfeit.
@@ -73,11 +74,10 @@ daily_usage(
   member_id uuid references members, day date,
   instagram_s int default 0, tiktok_s int default 0, whatsapp_s int default 0,
   youtube_s int default 0, shorts_s int default 0,
-  detection_off bool default false, usage_missing bool default false,
+  detection_off bool default true, usage_missing bool default false,
   score_s int generated always as (
     instagram_s + tiktok_s + whatsapp_s +
-    case when detection_off then youtube_s
-         else shorts_s + greatest(youtube_s - shorts_s - 5400, 0) end
+    case when detection_off then youtube_s else shorts_s end
   ) stored,
   primary key (member_id, day))
 

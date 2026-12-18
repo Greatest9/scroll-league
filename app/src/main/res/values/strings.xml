@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ScrollLeague</string>
+    <string name="shorts_service_desc">ScrollLeague looks at YouTube view identifiers to count only Shorts watch time. It never reads screen text.</string>
+</resources>

@@ -52,11 +52,14 @@ class Api(ctx: Context) {
         p.edit().putBoolean("joined", true).apply()
     }
 
-    fun upsert(day: String, r: Map<String, Int>) {
+    fun upsert(day: String, r: Map<String, Int>, shorts: Int, detectionOff: Boolean) {
+        val yt = r.getValue("yt")
         rpc(
             "upsert_daily",
-            JSONObject().put("p_day", day).put("p_ig", r["ig"]).put("p_tt", r["tt"])
-                .put("p_wa", r["wa"]).put("p_yt", r["yt"])
+            JSONObject().put("p_day", day).put("p_ig", r.getValue("ig")).put("p_tt", r.getValue("tt"))
+                .put("p_wa", r.getValue("wa")).put("p_yt", yt)
+                .put("p_shorts", minOf(shorts, yt))
+                .put("p_detection_off", detectionOff)
         )
     }
 

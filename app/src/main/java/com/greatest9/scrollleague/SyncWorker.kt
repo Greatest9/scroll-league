@@ -20,7 +20,9 @@ fun syncNow(ctx: Context) {
         val d = today.minusDays(i)
         val from = d.atStartOfDay(LAGOS).toInstant().toEpochMilli()
         val to = d.plusDays(1).atStartOfDay(LAGOS).toInstant().toEpochMilli()
-        api.upsert(d.toString(), UsageReader.read(ctx, from, to))
+        val r = UsageReader.read(ctx, from, to)
+        val s = ShortsStore.state(ctx, d.toString())
+        api.upsert(d.toString(), r, s.seconds, s.detectionOff)
     }
 }
 
