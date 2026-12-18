@@ -32,8 +32,10 @@ object UsageReader {
         data class Act(val pkg: String, val cls: String)
         val stack = ArrayList<Act>()
         var last = from
+        var screenOff = false
 
         fun addInterval(toT: Long) {
+            if (screenOff) return
             val top = stack.lastOrNull() ?: return
             val g = groupOf(top.pkg) ?: return
             total[g] = (total[g] ?: 0L) + maxOf(0L, toT - last)
@@ -50,7 +52,8 @@ object UsageReader {
                     val i = stack.indexOfLast { it.pkg == e.packageName && it.cls == e.className }
                     if (i >= 0) stack.removeAt(i)
                 }
-                UsageEvents.Event.SCREEN_NON_INTERACTIVE -> stack.clear()
+                UsageEvents.Event.SCREEN_NON_INTERACTIVE -> screenOff = true
+                UsageEvents.Event.SCREEN_INTERACTIVE -> screenOff = false
             }
             last = t
         }
