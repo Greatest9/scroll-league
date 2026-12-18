@@ -160,6 +160,7 @@ Android doesn’t let an app offer a “keep data” button when it’s uninstal
 - The Supabase free tier may not include automatic backups, and Wrapped needs a whole year. Export all tables weekly to a private repo or storage.
 - Tecno, Infinix, Xiaomi and Samsung kill background apps. Add an onboarding step per brand (unrestricted battery, autostart).
 - Gaps: Android only keeps usage events for a few days. If a phone is off longer, those days are missing, and missing days make that member ineligible.
+- YouTube can be slightly undercounted when the screen is locked and unlocked without a new activity-resume event. v0.1 accepts this; do not use `queryUsageStats` as a fallback, its buckets do not line up with Lagos midnight and can overcount.
 - Updates: the app checks a version number on Supabase and links to the new APK.
 - Google’s developer verification for sideloaded apps reaches every country from January 2027. Register the app in the Android Developer Console, using a limited distribution account for a small group of friends.
 
