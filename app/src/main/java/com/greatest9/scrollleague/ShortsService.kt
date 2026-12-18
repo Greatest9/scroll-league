@@ -11,7 +11,7 @@ import android.view.accessibility.AccessibilityNodeInfo
  * that distinguish Shorts from long videos on the actual device/YouTube version.
  * No seconds are counted yet; capture mode is chosen in the app UI.
  */
-class ShortsService : AccessibilityService {
+class ShortsService : AccessibilityService() {
     private val handler = Handler(Looper.getMainLooper())
     private var ticker = Runnable {}
     private var lastSample = 0L
