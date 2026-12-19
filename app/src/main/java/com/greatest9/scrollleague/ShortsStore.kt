@@ -11,6 +11,14 @@ object ShortsStore {
     const val MODE_OFF = "off"
     const val MODE_SHORTS = "shorts"
     const val MODE_LECTURE = "lecture"
+    const val MODE_HOME = "home"
+
+    private fun bucket(mode: String): String? = when (mode) {
+        MODE_SHORTS -> "sig_shorts"
+        MODE_LECTURE -> "sig_lecture"
+        MODE_HOME -> "sig_home"
+        else -> null
+    }
 
     fun today(): String = LocalDate.now(LAGOS).toString()
 
@@ -21,6 +29,8 @@ object ShortsStore {
         val mode: String,
         val shortsIds: String,
         val lectureIds: String,
+        val homeIds: String,
+        val shortsOnly: String,
         val enabled: Boolean
     )
 
@@ -32,6 +42,8 @@ object ShortsStore {
         mode = captureMode(ctx),
         shortsIds = signatureText(ctx, MODE_SHORTS),
         lectureIds = signatureText(ctx, MODE_LECTURE),
+        homeIds = signatureText(ctx, MODE_HOME),
+        shortsOnly = shortsOnly(ctx),
         enabled = serviceEnabled(ctx)
     )
 
@@ -58,39 +70,32 @@ object ShortsStore {
 
     @Synchronized
     fun setCaptureMode(ctx: Context, mode: String) {
-        p(ctx).edit()
-            .putString("capture_mode", mode)
-            .remove("sig_shorts")
-            .remove("sig_lecture")
-            .apply()
+        val e = p(ctx).edit().putString("capture_mode", mode)
+        bucket(mode)?.let { e.remove(it) }
+        e.apply()
     }
 
     @Synchronized
     fun captureMode(ctx: Context): String = p(ctx).getString("capture_mode", MODE_OFF) ?: MODE_OFF
 
-    /** Union newly observed view ids into the active capture bucket. */
+    /** Union newly observed tokens into the active capture bucket. */
     @Synchronized
     fun addSignatures(ctx: Context, mode: String, ids: Collection<String>) {
         if (ids.isEmpty()) return
-        val key = when (mode) {
-            MODE_SHORTS -> "sig_shorts"
-            MODE_LECTURE -> "sig_lecture"
-            else -> return
-        }
-        val cur = p(ctx).getStringSet(key, emptySet<String>()) ?: emptySet()
-        val next = HashSet(cur)
+        val key = bucket(mode) ?: return
+        val next = HashSet(p(ctx).getStringSet(key, emptySet<String>()) ?: emptySet())
         next.addAll(ids)
         p(ctx).edit().putStringSet(key, next).apply()
     }
 
-    fun signatureText(ctx: Context, mode: String): String {
-        val key = when (mode) {
-            MODE_SHORTS -> "sig_shorts"
-            MODE_LECTURE -> "sig_lecture"
-            else -> return ""
-        }
-        return (p(ctx).getStringSet(key, emptySet<String>()) ?: emptySet()).sorted().joinToString("\n")
-    }
+    private fun set(ctx: Context, mode: String): Set<String> =
+        bucket(mode)?.let { p(ctx).getStringSet(it, emptySet<String>()) } ?: emptySet()
+
+    fun signatureText(ctx: Context, mode: String): String = set(ctx, mode).sorted().joinToString("\n")
+
+    /** Tokens seen while capturing Shorts that never appeared in the lecture or home captures. */
+    fun shortsOnly(ctx: Context): String =
+        (set(ctx, MODE_SHORTS) - set(ctx, MODE_LECTURE) - set(ctx, MODE_HOME)).sorted().joinToString("\n")
 
     fun serviceEnabled(ctx: Context): Boolean {
         val list = Settings.Secure.getString(

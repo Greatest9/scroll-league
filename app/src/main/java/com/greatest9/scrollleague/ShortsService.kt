@@ -45,7 +45,12 @@ class ShortsService : AccessibilityService() {
 
     private fun collect(node: AccessibilityNodeInfo?, out: MutableSet<String>, depth: Int) {
         if (node == null || depth > MAX_DEPTH || out.size >= MAX_IDS) return
-        node.viewIdResourceName?.let { out.add(it) }
+        val id = node.viewIdResourceName
+        if (id != null) out.add("id:$id") else node.className?.let { out.add("cls:$it") }
+        // Short labels only (button names), never titles or comments.
+        node.contentDescription?.toString()
+            ?.takeIf { it.isNotBlank() && it.length <= 30 }
+            ?.let { out.add("desc:$it") }
         for (i in 0 until node.childCount) collect(node.getChild(i), out, depth + 1)
     }
 
@@ -60,7 +65,7 @@ class ShortsService : AccessibilityService() {
     companion object {
         private const val YT_PKG = "com.google.android.youtube"
         private const val SAMPLE_MS = 600L
-        private const val MAX_DEPTH = 14
-        private const val MAX_IDS = 250
+        private const val MAX_DEPTH = 40
+        private const val MAX_IDS = 1500
     }
 }

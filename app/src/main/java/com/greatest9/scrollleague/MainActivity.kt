@@ -82,6 +82,7 @@ fun App(ctx: Context) {
         Text("Detector mode — open YouTube after choosing a mode, then come back and tap Debug.")
         Button(onClick = { ShortsStore.setCaptureMode(ctx, ShortsStore.MODE_SHORTS); refresh() }) { Text("Capture SHORTS view ids") }
         Button(onClick = { ShortsStore.setCaptureMode(ctx, ShortsStore.MODE_LECTURE); refresh() }) { Text("Capture LECTURE view ids") }
+        Button(onClick = { ShortsStore.setCaptureMode(ctx, ShortsStore.MODE_HOME); refresh() }) { Text("Capture HOME/SEARCH view ids") }
         Button(onClick = { ShortsStore.setCaptureMode(ctx, ShortsStore.MODE_OFF); refresh() }) { Text("Stop capture") }
         if (!joined) {
             OutlinedTextField(code, { code = it.trim() }, label = { Text("Group code") })
@@ -116,7 +117,9 @@ fun App(ctx: Context) {
                     val s = ShortsStore.state(ctx)
                     debug = raw + "\nShorts service=${s.enabled}  mode=${s.mode}  detected=${s.detected}" +
                         "\nshorts_s=${s.seconds}  detection_off=${s.detectionOff}" +
+                        "\n--- SHORTS ONLY (not in lecture/home) ---\n${s.shortsOnly.ifEmpty { "(none)" }}" +
                         "\n--- SHORTS IDs ---\n${s.shortsIds.ifEmpty { "(none captured)" }}" +
+                        "\n--- HOME IDs ---\n${s.homeIds.ifEmpty { "(none captured)" }}" +
                         "\n--- LECTURE IDs ---\n${s.lectureIds.ifEmpty { "(none captured)" }}"
                 }
             }) { Text("Debug raw usage + view ids") }
